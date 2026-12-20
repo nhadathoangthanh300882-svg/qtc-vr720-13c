@@ -15,6 +15,20 @@ window.QTC_TOUR={
    "floor_mm": 0,
    "variants": [
     {
+     "name": "Flow",
+     "preview": "pano/PK_flow_1k.jpg",
+     "levels": [
+      {
+       "w": 2048,
+       "src": "pano/PK_flow_2k.jpg"
+      },
+      {
+       "w": 4096,
+       "src": "pano/PK_flow_4k.jpg"
+      }
+     ]
+    },
+    {
      "name": "V-Ray",
      "preview": "pano/PK_v_ray_1k.jpg",
      "levels": [
@@ -60,6 +74,20 @@ window.QTC_TOUR={
    ],
    "floor_mm": 0,
    "variants": [
+    {
+     "name": "Flow",
+     "preview": "pano/Bep_flow_1k.jpg",
+     "levels": [
+      {
+       "w": 2048,
+       "src": "pano/Bep_flow_2k.jpg"
+      },
+      {
+       "w": 4096,
+       "src": "pano/Bep_flow_4k.jpg"
+      }
+     ]
+    },
     {
      "name": "V-Ray",
      "preview": "pano/Bep_v_ray_1k.jpg",
@@ -166,6 +194,20 @@ window.QTC_TOUR={
    "floor_mm": 0,
    "variants": [
     {
+     "name": "Flow",
+     "preview": "pano/PN2_flow_1k.jpg",
+     "levels": [
+      {
+       "w": 2048,
+       "src": "pano/PN2_flow_2k.jpg"
+      },
+      {
+       "w": 4096,
+       "src": "pano/PN2_flow_4k.jpg"
+      }
+     ]
+    },
+    {
      "name": "V-Ray",
      "preview": "pano/PN2_v_ray_1k.jpg",
      "levels": [
@@ -196,6 +238,20 @@ window.QTC_TOUR={
    ],
    "floor_mm": 0,
    "variants": [
+    {
+     "name": "Flow",
+     "preview": "pano/WC_flow_1k.jpg",
+     "levels": [
+      {
+       "w": 2048,
+       "src": "pano/WC_flow_2k.jpg"
+      },
+      {
+       "w": 4096,
+       "src": "pano/WC_flow_4k.jpg"
+      }
+     ]
+    },
     {
      "name": "V-Ray",
      "preview": "pano/WC_v_ray_1k.jpg",
@@ -228,6 +284,20 @@ window.QTC_TOUR={
    ],
    "floor_mm": 0,
    "variants": [
+    {
+     "name": "Flow",
+     "preview": "pano/Sanh_flow_1k.jpg",
+     "levels": [
+      {
+       "w": 2048,
+       "src": "pano/Sanh_flow_2k.jpg"
+      },
+      {
+       "w": 4096,
+       "src": "pano/Sanh_flow_4k.jpg"
+      }
+     ]
+    },
     {
      "name": "V-Ray",
      "preview": "pano/Sanh_v_ray_1k.jpg",
