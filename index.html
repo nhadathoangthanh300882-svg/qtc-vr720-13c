@@ -43,6 +43,10 @@ canvas{display:block;width:100%;height:100%}
 #share .card{max-width:340px;width:100%;padding:16px;text-align:center}
 #share img{width:200px;height:200px;background:#fff;border-radius:8px;padding:8px;margin:8px auto;display:block}
 #share input{width:100%;padding:8px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);font:12px monospace}
+#drop{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:16px;background:var(--bg);z-index:5}
+#drop.show{display:flex}#drop.over .card{border-color:var(--acc);color:var(--acc)}
+#drop .card{max-width:460px;width:100%;padding:26px 20px;text-align:center;border:2px dashed var(--line);border-radius:16px}
+#drop .card b{font-size:17px;display:block;margin-bottom:6px}#drop .card p{color:var(--mute);margin:6px 0 14px}
 #mode{position:fixed;left:12px;bottom:calc(96px + env(safe-area-inset-bottom));font-size:11px;color:var(--mute);padding:3px 8px}
 .hide-ui #top,.hide-ui #rooms,.hide-ui #map,.hide-ui #mode{opacity:0;pointer-events:none}
 @media (max-width:560px){.room img{width:72px;height:36px}#map{width:150px}#brand small{max-width:44vw}.btn .tx{display:none}}
@@ -58,6 +62,7 @@ canvas{display:block;width:100%;height:100%}
     <button class="btn" id="bMap" title="Mặt bằng"><svg viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg></button>
     <button class="btn" id="bRot" title="Tự xoay"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></button>
     <button class="btn" id="bGyro" title="Xoay theo điện thoại" hidden><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></button>
+    <label class="btn" id="bOpen" title="Mở ảnh 360 khác" hidden><svg viewBox="0 0 24 24"><path d="M4 20h16M12 4v12M7 9l5-5 5 5"/></svg><input type="file" id="fPick2" accept="image/*" hidden></label>
     <button class="btn" id="bShare" title="Chia sẻ"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg></button>
     <button class="btn" id="bFull" title="Toàn màn hình"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   </div>
@@ -65,6 +70,7 @@ canvas{display:block;width:100%;height:100%}
 <div id="map" class="glass"><div class="t">Mặt bằng • chạm để chuyển phòng</div><svg id="mapSvg"></svg></div>
 <nav id="rooms" class="glass"></nav>
 <div id="mode" class="glass"></div>
+<div id="drop"><div class="card glass"><b>Xem nhanh ảnh 360°</b><p>Kéo thả ảnh panorama 2:1 (JPG/PNG, từ V-Ray, plugin LeoTsan hoặc Flow) vào đây, hoặc bấm chọn ảnh. Ảnh chỉ mở trên máy này, không tải lên đâu cả.</p><label class="btn" style="display:inline-flex">Chọn ảnh 360<input type="file" id="fPick" accept="image/*" hidden></label></div></div>
 <div id="load" class="glass">Đang tải ảnh 360°…</div>
 <div id="toast" class="glass"></div>
 <div id="share"><div class="card glass"><b>Chia sẻ tour</b><img id="qr" alt="Mã QR"><input id="link" readonly><div style="display:flex;gap:8px;justify-content:center;margin-top:10px"><button class="btn" id="bCopy">Sao chép link</button><button class="btn" id="bClose">Đóng</button></div></div></div>
@@ -72,7 +78,10 @@ canvas{display:block;width:100%;height:100%}
 <script>
 (()=>{
 "use strict";
-const T=window.QTC_TOUR; if(!T){document.getElementById('title').textContent='Thiếu tour.js';return}
+/* ---------- Chế độ xem 1 ảnh (xem360.html, ?anh=đường_dẫn&ten=Tên): như trang xem panorama, kèm link gửi khách ---------- */
+const QS=new URLSearchParams(location.search),SINGLE=/xem360\.html$/i.test(location.pathname)||QS.has('anh')||!window.QTC_TOUR;
+function oneTour(src,name){return {project:'Ảnh 360',single:true,share_url:QS.has('anh')?location.href.split('#')[0]:'',rooms:[{id:'A',name:name||'Ảnh 360',eye_mm:[0,0,1500],yaw_deg:0,links:[],variants:[{name:'Ảnh',preview:src,levels:[]}]}]}}
+const T=SINGLE?oneTour(QS.get('anh')||'',QS.get('ten')||(QS.get('anh')||'').split('/').pop().replace(/\.\w+$/,'').replace(/[_-]+/g,' ')):window.QTC_TOUR;
 const $=id=>document.getElementById(id), stage=$('stage');let cv=$('gl');
 const D2R=Math.PI/180;
 let vi=0;const V=r=>r.variants?r.variants[Math.min(vi,r.variants.length-1)]:r;
@@ -106,9 +115,12 @@ function initGL(){
   $('mode').textContent='GPU WebGL • tối đa '+maxTex+' px';
 }
 let cpuSrc=null; // {w,h,data}
+function fit(img){ // ảnh lớn hơn giới hạn GPU (vd 10K trên điện thoại 4096) -> thu nhỏ bằng canvas
+  const w=img.naturalWidth||img.width,lim=Math.min(maxTex,matchMedia('(pointer:coarse)').matches?4096:8192);if(w<=lim)return img;
+  const c=document.createElement('canvas');c.width=lim;c.height=lim/2;c.getContext('2d').drawImage(img,0,0,lim,lim/2);return c}
 function setImage(img){
   lastImg=img;
-  if(gl){
+  if(gl){img=fit(img);
     if(!tex){tex=gl.createTexture()}
     gl.bindTexture(gl.TEXTURE_2D,tex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);
@@ -243,7 +255,7 @@ addEventListener('keydown',e=>{const s=4;if(e.key==='ArrowLeft')view.yaw-=s;else
 function poke(){lastInput=performance.now()}
 $('bRot').onclick=()=>{autoRot=!autoRot;$('bRot').classList.toggle('on',autoRot)};
 $('bMap').onclick=()=>{$('map').classList.toggle('show');$('bMap').classList.toggle('on')};
-if(innerWidth>=760&&innerHeight>=520){$('map').classList.add('show');$('bMap').classList.add('on')} // màn rộng: hiện mặt bằng sẵn
+if(!SINGLE&&innerWidth>=760&&innerHeight>=520){$('map').classList.add('show');$('bMap').classList.add('on')} // màn rộng: hiện mặt bằng sẵn
 $('bFull').onclick=()=>{const d=document;if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d)}else{const el=d.documentElement;(el.requestFullscreen||el.webkitRequestFullscreen||(()=>toast('Trình duyệt không hỗ trợ toàn màn hình'))).call(el)}};
 if('DeviceOrientationEvent' in window&&matchMedia('(pointer:coarse)').matches){$('bGyro').hidden=false}
 $('bGyro').onclick=async()=>{
@@ -256,7 +268,7 @@ function updVar(){const b=$('bVar');if(!room||!room.variants||room.variants.leng
 $('bVar').onclick=()=>{vi=(vi+1)%Math.max(...rooms.map(r=>r.variants?r.variants.length:1));go(room.id,false,true);toast('Phương án: '+V(room).name)};
 /* ---------- Chia sẻ ---------- */
 function toast(s){const t=$('toast');t.textContent=s;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2600)}
-$('bShare').onclick=async()=>{const url=(T.share_url||location.href.split('#')[0])+'#'+encodeURIComponent(room.id)+'@'+[view.yaw,view.pitch,view.fov].map(v=>(+v).toFixed(1)).join(','); // link mở đúng phòng + góc nhìn
+$('bShare').onclick=async()=>{if(T.local){toast('Ảnh đang mở từ máy nên chưa có link. Đăng bằng: python dang_anh_360.py <ảnh>');return}const url=(T.share_url||location.href.split('#')[0])+'#'+encodeURIComponent(room.id)+'@'+[view.yaw,view.pitch,view.fov].map(v=>(+v).toFixed(1)).join(','); // link mở đúng phòng + góc nhìn
   if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({title:'QTC LAND VR720 • '+(T.project||''),url});return}catch(e){}}
   $('link').value=url;$('qr').src=T.qr||'';$('qr').style.display=T.qr?'block':'none';$('share').classList.add('show')};
 $('bClose').onclick=()=>$('share').classList.remove('show');
@@ -268,7 +280,17 @@ function loop(t){const dt=Math.min(.05,(t-t0)/1000);t0=t;
   if(autoRot&&!ptr.size&&t-lastInput>1500){view.yaw+=dt*6;need=true}
   if(need){need=false;draw()}requestAnimationFrame(loop)}
 addEventListener('resize',resize);
-initGL();resize();buildRooms();buildMap();
+initGL();resize();
+if(SINGLE){$('bMap').hidden=true;$('rooms').style.display='none';$('bOpen').hidden=false;$('brand').querySelector('b').innerHTML='QTC <span>LAND</span> • Xem 360°'}
+function openFile(f){if(!f)return;if(!/^image\//.test(f.type)){toast('Chỉ nhận file ảnh');return}
+  const u=URL.createObjectURL(f),t=oneTour(u,f.name.replace(/\.\w+$/,''));t.local=true;rooms=t.rooms;Object.assign(T,t);room=null;cache.clear();
+  $('drop').classList.remove('show');load(u).then(im=>{const r=im.naturalWidth/im.naturalHeight;if(Math.abs(r-2)>.05)toast(`Ảnh tỉ lệ ${r.toFixed(2)}:1, không phải 2:1 — có thể bị méo`)});go('A',false,true,[0,-5])}
+$('fPick').onchange=e=>openFile(e.target.files[0]);$('fPick2').onchange=e=>openFile(e.target.files[0]);
+addEventListener('dragover',e=>{if(!SINGLE)return;e.preventDefault();$('drop').classList.add('show','over')});
+addEventListener('dragleave',e=>{if(e.relatedTarget==null)$('drop').classList.remove('over')});
+addEventListener('drop',e=>{if(!SINGLE)return;e.preventDefault();$('drop').classList.remove('over');openFile(e.dataTransfer.files[0])});
+if(SINGLE&&!QS.get('anh')){$('drop').classList.add('show');$('title').textContent='Chưa có ảnh';requestAnimationFrame(loop);window.QTC_VIEW=view;return}
+buildRooms();buildMap();
 const [h,hv]=decodeURIComponent(location.hash.slice(1)).split('@'),iv=hv&&hv.split(',').map(Number);
 go(rooms.some(r=>r.id===h)?h:(T.start||rooms[0].id),false,false,iv&&iv.length>=2&&iv.every(isFinite)?iv:null);
 requestAnimationFrame(loop);

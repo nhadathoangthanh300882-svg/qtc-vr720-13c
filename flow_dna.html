@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flow DNA Studio</title>
+<style>
+:root{--bg:#0b1a24;--panel:#11283a;--line:#24465c;--ink:#eef6f8;--mute:#9dbcc6;--acc:#5fd4bf;--acc2:#e9b75c;--bad:#f08a7a}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f3f6f7;--panel:#fff;--line:#d3dde1;--ink:#10242e;--mute:#557079;--acc:#11866f;--acc2:#a86b00;--bad:#b23a28}}
+:root[data-theme="light"]{--bg:#f3f6f7;--panel:#fff;--line:#d3dde1;--ink:#10242e;--mute:#557079;--acc:#11866f;--acc2:#a86b00;--bad:#b23a28}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+header{padding:16px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;margin:0}header h1 span{color:var(--acc)}header small{color:var(--mute)}
+header .sp{flex:1}
+main{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:16px;padding:16px;max-width:1400px;margin:0 auto}
+@media (max-width:900px){main{grid-template-columns:1fr}}
+section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+section h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin:0 0 10px}
+label.f{display:block;margin:0 0 9px}label.f>span{display:block;font-size:12px;color:var(--mute);margin-bottom:3px}
+select,input[type=text],input[type=number],textarea{width:100%;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:inherit}
+select option{background:var(--panel);color:var(--ink)}
+textarea{min-height:64px;resize:vertical}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,.btn{background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:inherit;cursor:pointer}
+.seg button.on{border-color:var(--acc);color:var(--acc);font-weight:600}
+.btn.main{background:var(--acc);color:#04201a;border:0;font-weight:700;padding:9px 16px}
+.lt{display:grid;grid-template-columns:auto 1fr 92px;gap:8px;align-items:center;margin-bottom:6px}
+.lt input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 8px 26px}
+.chips label{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:2px 9px;cursor:pointer}
+.chips input{display:none}.chips input:checked+span{color:var(--acc2);font-weight:600}
+.mat{display:grid;grid-template-columns:44px 1fr 1.6fr 28px;gap:6px;margin-bottom:6px;align-items:start}
+.mat b{padding-top:7px;color:var(--acc2)}
+.mat .x{border:0;background:none;color:var(--bad);font-size:18px;cursor:pointer;padding-top:4px}
+.hint{font-size:12px;color:var(--mute);margin:4px 0 0}
+.sun{font-size:12px;color:var(--acc2);margin-top:4px;min-height:18px}
+.out h3{margin:4px 0 6px;font-size:14px;display:flex;gap:8px;align-items:center}
+.out h3 .btn{margin-left:auto;padding:4px 10px;font-size:12px}
+pre{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;margin:0 0 12px;font:12.5px/1.5 Consolas,"Cascadia Mono",monospace;max-height:420px;overflow:auto}
+ol.ck{margin:0;padding-left:20px}ol.ck li{margin:3px 0}
+.tag{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--mute)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--acc);color:#04201a;padding:8px 14px;border-radius:8px;font-weight:600;display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>Flow <span>DNA</span> Studio</h1>
+  <small>Viết prompt Google Flow từ thiết lập dự án, đồng bộ vật liệu và ánh sáng cho nhiều góc camera và ảnh 360. Chạy hoàn toàn trên máy, không gọi API.</small>
+  <span class="sp"></span>
+  <select id="preset" title="Bộ cài sẵn" style="width:auto"><option value="">Bộ cài sẵn…</option><option value="13C">13C tối giản (T06)</option><option value="trong">Trống</option></select>
+  <button class="btn" id="bSave">Lưu .json</button>
+  <label class="btn">Mở .json<input type="file" id="fOpen" accept=".json" hidden></label>
+</header>
+<main>
+<div>
+  <section>
+    <h2>1. Chế độ</h2>
+    <div class="seg" id="mode">
+      <button data-v="dai360" class="on">Dải 360 (ảnh từ plugin)</button>
+      <button data-v="goc">Ảnh góc camera thường</button>
+      <button data-v="dongbo">Đồng bộ góc theo ảnh 360 đã render</button>
+    </div>
+    <p class="hint" id="modeHint"></p>
+    <div class="g2" style="margin-top:8px">
+      <label class="f"><span>Model trên Flow</span><select id="model"><option value="nb21">Nano Banana 2.1: thử, 400 ảnh/ngày</option><option value="nb3">Nano Banana 3: ảnh chốt, 20 ảnh/ngày</option></select></label>
+      <label class="f"><span>Số góc camera</span><input type="number" id="nCam" min="1" max="6" value="3"></label>
+    </div>
+  </section>
+  <section>
+    <h2>2. Thiết lập dự án</h2>
+    <div class="g2">
+      <label class="f"><span>Style ảnh</span><select id="style"><option value="real">Ảnh chụp thực tế công trình</option><option value="mag">Ảnh tạp chí nội thất</option><option value="soft">Ảnh mềm, ấm, kiểu Hàn/Nhật</option></select></label>
+      <label class="f"><span>Chức năng phòng</span><select id="room"><option value="living room">Phòng khách</option><option value="kitchen and dining room">Bếp + ăn</option><option value="master bedroom">Phòng ngủ master</option><option value="bedroom">Phòng ngủ</option><option value="kids bedroom">Phòng ngủ trẻ em</option><option value="bathroom">Vệ sinh</option><option value="entrance hall">Sảnh / hành lang</option><option value="home office">Phòng làm việc</option><option value="shop interior">Cửa hàng / showroom</option></select></label>
+      <label class="f"><span>Cửa sổ</span><select id="win"><option value="in">Có cửa sổ trong view</option><option value="out">Không thấy cửa sổ</option></select></label>
+      <label class="f"><span>Phong cách</span><select id="phongcach"><option value="modern minimalist">Hiện đại tối giản</option><option value="modern luxury">Hiện đại sang trọng</option><option value="Japandi">Japandi</option><option value="Scandinavian">Bắc Âu</option><option value="Indochine">Đông Dương (Indochine)</option><option value="neoclassical">Tân cổ điển</option><option value="wabi-sabi">Wabi-sabi</option><option value="industrial">Industrial</option></select></label>
+      <label class="f"><span>Ánh sáng</span><select id="light"><option value="day">Tự nhiên ban ngày</option><option value="afternoon">Chiều vàng</option><option value="evening">Tối, bật đèn ấm</option><option value="night">Đêm, chỉ đèn nhân tạo</option></select></label>
+      <label class="f"><span>Cảnh ngoài cửa</span><select id="bg"><option value="a modern Vietnamese city street view, mid-rise buildings and trees">Phố hiện đại Việt Nam</option><option value="a high-floor penthouse view over the city skyline">Penthouse nhìn toàn cảnh thành phố</option><option value="Ha Long bay with limestone islands and calm sea">Vịnh Hạ Long</option><option value="a green tropical garden">Vườn cây nhiệt đới</option><option value="a soft bright overcast sky, no visible buildings">Trời sáng dịu, không thấy nhà</option></select></label>
+      <label class="f"><span>Decor</span><select id="decor"><option value="keep">Giữ nguyên decor trong ảnh</option><option value="sync">Đồng bộ decor theo vật liệu hiện có</option></select></label>
+      <label class="f"><span>Số ảnh ra mỗi lệnh (x1–x4)</span><select id="nOut"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+    </div>
+  </section>
+  <section>
+    <h2>3. Light Studio</h2>
+    <div class="g2">
+      <label class="f"><span>Giờ trong ngày: <b id="hLab">10:00</b></span><input type="range" id="hour" min="6" max="19" step="0.5" value="10" style="width:100%;accent-color:var(--acc)"></label>
+      <label class="f"><span>Hướng cửa sổ nhìn ra</span><select id="dir"><option value="0">Bắc</option><option value="45">Đông Bắc</option><option value="90">Đông</option><option value="135">Đông Nam</option><option value="180" selected>Nam</option><option value="225">Tây Nam</option><option value="270">Tây</option><option value="315">Tây Bắc</option></select></label>
+    </div>
+    <div class="sun" id="sunTxt"></div>
+    <div id="lights" style="margin-top:8px"></div>
+  </section>
+  <section>
+    <h2>4. Khoá vật liệu (M1…Mn)</h2>
+    <div id="mats"></div>
+    <button class="btn" id="addMat">+ Thêm vật liệu</button>
+    <p class="hint">Ghi màu + loại + vân như nhìn thấy trong ảnh SketchUp, ví dụ "gỗ óc chó đen, vân dọc, mờ". Có thể thêm "KHÔNG: sồi cam" để cấm.</p>
+    <label class="f" style="margin-top:10px"><span>Yêu cầu bổ sung</span><textarea id="extra" placeholder="VD: rèm voan trắng kéo kín một nửa; giữ nguyên tranh treo tường"></textarea></label>
+  </section>
+  <button class="btn main" id="bDNA" style="width:100%">Phân tích DNA → viết prompt</button>
+</div>
+<div class="out">
+  <section>
+    <h2>DNA dự án</h2>
+    <div id="dnaVi" class="hint" style="font-size:13px;color:var(--ink)"></div>
+  </section>
+  <section>
+    <h2>Gắn ảnh và chạy trên Flow</h2>
+    <ol class="ck" id="steps"></ol>
+  </section>
+  <section id="prompts"><h2>Prompt</h2></section>
+</div>
+</main>
+<div id="toast"></div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const LIGHTS=[
+ {k:'down',vi:'Downlight âm trần',en:'small recessed ceiling downlights',K:3000},
+ {k:'shelf',vi:'LED kệ / tủ trang trí',en:'warm LED strips inside the display shelves and cabinet niches',K:3000},
+ {k:'cove',vi:'LED hắt trần (hốc trần)',en:'indirect LED cove light along the ceiling recess',K:4000},
+ {k:'pend',vi:'Đèn thả bàn ăn / đèn bàn',en:'pendant and table lamps',K:2700},
+ {k:'spot',vi:'Spotlight điểm nhấn',en:'narrow accent spotlights',K:3000,targets:[['coffee table','Bàn trà'],['dining table','Bàn ăn'],['bed headboard','Đầu giường'],['wall artwork','Tranh tường'],['decor objects','Đồ decor'],['armchair','Armchair']]}];
+const KS=[2700,3000,4000,5000,6000];
+const PRESETS={
+ '13C':{mode:'dai360',model:'nb21',nCam:3,style:'real',room:'living room',win:'in',phongcach:'modern minimalist',light:'day',bg:'a modern Vietnamese city street view, mid-rise buildings and trees',decor:'keep',nOut:'1',hour:10,dir:'180',
+  L:{down:{on:true,K:3000},shelf:{on:true,K:3000},cove:{on:false,K:4000},pend:{on:false,K:2700},spot:{on:false,K:3000,t:[]}},
+  mats:[['Tường','sơn trắng ấm, mờ, phẳng'],['Trần','thạch cao trắng mờ (SketchUp làm xám do bóng)'],['Gỗ tủ / veneer','veneer sồi sáng, vân thẳng dọc, mờ. KHÔNG: cam, mật ong, tối hơn'],['Sàn','gỗ tự nhiên nâu nhạt, ván dài, cùng hướng ván như ảnh'],['Sofa','vải linen be nhạt'],['Rèm','voan trắng kem']],
+  extra:'Đèn downlight cách tủ, không loá trên cánh tủ.'},
+ 'trong':{mode:'goc',model:'nb21',nCam:1,style:'real',room:'living room',win:'in',phongcach:'modern minimalist',light:'day',bg:'a soft bright overcast sky, no visible buildings',decor:'keep',nOut:'1',hour:10,dir:'180',L:{},mats:[['','']],extra:''}};
+let S=null;
+function def(){return JSON.parse(JSON.stringify(PRESETS['13C']))}
+/* ---------- giao diện ---------- */
+function buildLights(){const w=$('lights');w.innerHTML='';
+ for(const l of LIGHTS){const st=S.L[l.k]||(S.L[l.k]={on:false,K:l.K,t:[]});
+  const row=document.createElement('div');row.className='lt';
+  row.innerHTML=`<input type="checkbox" ${st.on?'checked':''}><span>${l.vi}</span><select>${KS.map(k=>`<option ${k==st.K?'selected':''}>${k}</option>`).join('')}</select>`;
+  row.querySelector('input').onchange=e=>{st.on=e.target.checked;buildLights()};row.querySelector('select').onchange=e=>{st.K=+e.target.value;save()};
+  w.appendChild(row);
+  if(l.targets&&st.on){const c=document.createElement('div');c.className='chips';st.t=st.t||[];
+   c.innerHTML=l.targets.map(([en,vi])=>`<label><input type="checkbox" value="${en}" ${st.t.includes(en)?'checked':''}><span>${vi}</span></label>`).join('');
+   c.onchange=()=>{st.t=[...c.querySelectorAll('input:checked')].map(i=>i.value);save()};w.appendChild(c)}}
+ save()}
+function buildMats(){const w=$('mats');w.innerHTML='';
+ S.mats.forEach((m,i)=>{const r=document.createElement('div');r.className='mat';
+  r.innerHTML=`<b>M${i+1}</b><input type="text" placeholder="Vị trí" value=""><input type="text" placeholder="Mô tả: màu + loại + vân" value=""><button class="x" title="Xoá">×</button>`;
+  const [a,b]=r.querySelectorAll('input');a.value=m[0];b.value=m[1];
+  a.oninput=()=>{m[0]=a.value;save()};b.oninput=()=>{m[1]=b.value;save()};
+  r.querySelector('.x').onclick=()=>{S.mats.splice(i,1);if(!S.mats.length)S.mats.push(['',''])
+   ;buildMats()};w.appendChild(r)});save()}
+const FIELDS=['model','nCam','style','room','win','phongcach','light','bg','decor','nOut','hour','dir','extra'];
+function toForm(){FIELDS.forEach(f=>{$(f).value=S[f]});document.querySelectorAll('#mode button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.mode));
+ buildLights();buildMats();upd()}
+FIELDS.forEach(f=>$(f).addEventListener('input',()=>{S[f]=$(f).type==='number'||f==='hour'?+$(f).value:$(f).value;upd();save()}));
+document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{S.mode=b.dataset.v;toForm();save()});
+$('addMat').onclick=()=>{S.mats.push(['',''])
+ ;buildMats()};
+$('preset').onchange=e=>{if(!e.target.value)return;S=JSON.parse(JSON.stringify(PRESETS[e.target.value]));e.target.value='';toForm();toast('Đã nạp bộ cài sẵn')};
+function save(){try{localStorage.setItem('flowDNA',JSON.stringify(S))}catch(e){}}
+$('bSave').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download='flow_dna.json';a.click()};
+$('fOpen').onchange=async e=>{try{S=Object.assign(def(),JSON.parse(await e.target.files[0].text()));toForm();toast('Đã mở '+e.target.files[0].name)}catch(x){toast('File không đọc được')}};
+/* ---------- mặt trời: Việt Nam ~21°B, góc phương vị gần đúng 90° lúc 6h -> 270° lúc 18h ---------- */
+function sun(){const h=+S.hour,az=90+(h-6)*15,face=+S.dir,d=Math.abs(((az-face)+540)%360-180);
+ const t=h<8?'early morning, low soft sun':h<11?'morning daylight':h<14?'bright midday daylight':h<16.5?'afternoon daylight':h<18?'late afternoon golden low sun':'dusk, blue hour sky';
+ const direct=S.win==='in'&&h>=6.5&&h<=17.5&&d<75&&S.light!=='night';
+ return {en:`${t}${direct?', a few soft patches of direct sunlight enter through the window and fall on the floor':', no direct sun inside, only soft skylight from the window'}`,
+  vi:`${String(Math.floor(h)).padStart(2,'0')}:${h%1?'30':'00'} • mặt trời ~${Math.round(az)}° • ${direct?'có nắng chiếu vào qua cửa':'không có nắng trực tiếp, chỉ ánh sáng trời'}`}}
+function upd(){const s=sun();$('hLab').textContent=s.vi.split(' • ')[0];$('sunTxt').textContent='☀ '+s.vi;
+ $('modeHint').textContent={dai360:'Ảnh 1 = dải 21:9 cắt từ pano (plugin "Thêm dải 21:9 cho Flow" hoặc flow360.py cat). Flow trả ảnh 21:9, ghép lại bằng flow360.py ghep.',
+  goc:'Ảnh A = SketchUp không nét (plugin chế độ "Màu vật liệu thật"), B = cùng góc có nét, C = bảng mẫu M1…Mn. Mỗi góc gửi một lệnh, cùng một khối DNA.',
+  dongbo:'Ảnh R = ảnh 360 Flow đã duyệt (tham chiếu vật liệu + ánh sáng). Mỗi góc camera một lệnh: gắn R rồi ảnh SketchUp của góc đó.'}[S.mode]}
+/* ---------- viết prompt ---------- */
+const STY={real:'a real photograph of a finished, built interior, shot on a full-frame camera, natural exposure, true-to-life colours',
+ mag:'an interior design magazine photograph, crisp and clean, balanced exposure, true-to-life colours',
+ soft:'a soft, airy interior photograph with gentle warm-neutral tones, low contrast, true-to-life colours'};
+const LT={day:'soft natural daylight is the main light, neutral white balance',afternoon:'warm late-afternoon daylight is the main light, slightly warm white balance',
+ evening:'evening: dim blue sky outside, interior lit mainly by warm artificial lights',night:'night: dark sky outside, interior lit only by the artificial lights listed below'};
+function lightsEn(){const on=LIGHTS.filter(l=>(S.L[l.k]||{}).on);if(!on.length)return 'All artificial lights are OFF.';
+ return 'Artificial lights ON: '+on.map(l=>{const st=S.L[l.k];let s=`${l.en} (${st.K}K)`;if(l.k==='spot'&&st.t&&st.t.length)s+=` aimed at the ${st.t.join(', ')}`;return s}).join('; ')+
+ '. Downlights give soft realistic pools of light, no harsh hotspots on cabinet doors. All other lights stay OFF.'}
+function matsEn(){const m=S.mats.filter(x=>x[0]||x[1]);if(!m.length)return '';
+ return 'MATERIAL LOCK (binding; client wording in Vietnamese, follow it exactly):\n'+m.map((x,i)=>{const [desc,neg]=x[1].split(/KHÔNG:/i);
+  return `- M${i+1} ${x[0]}: ${desc.trim().replace(/[.;]$/,'')}.${neg?' NOT '+neg.trim()+'.':''}`}).join('\n')+
+ '\nEvery surface keeps the same material type, hue, pattern, grain direction, grain scale and gloss as the source image. Realism may only add correct light, shadow, ambient occlusion, reflections and fine micro-texture.'}
+function dnaEn(){const s=sun();return [
+ `DNA: ${S.phongcach} ${S.room}, ${STY[S.style]}.`,
+ `LIGHT: ${LT[S.light]}; ${S.light==='night'?'':s.en+'. '}${lightsEn()}`,
+ S.win==='in'?`OUTSIDE THE WINDOW: ${S.bg}, slightly overexposed and out of focus as in a real photo.`:'',
+ S.decor==='sync'?'DECOR: harmonise small decor items (vases, books, cushions) with the existing material palette, without adding or removing any object.':'DECOR: keep every decor item exactly as in the source image.',
+ matsEn(), S.extra?`EXTRA (Vietnamese, follow exactly): ${S.extra}`:''].filter(Boolean).join('\n')}
+const LOCK_GEO='Keep the exact camera position, lens, perspective, horizon, crop and aspect ratio. Every wall, ceiling edge, door, window, furniture piece and decor object stays in the same place, size and shape. Do not add, remove, move, resize or restyle anything.';
+function prompts(){const n=Math.max(1,Math.min(6,+S.nCam||1)),D=dnaEn(),out=[];
+ if(S.mode==='dai360'){
+  out.push({t:'Dải 360 (mỗi phòng một lệnh)',p:`Image 1 is an EQUIRECTANGULAR 360-degree panorama band of a ${S.room} (horizontal 360 degrees, top and bottom poles cropped). Re-render image 1 as a photorealistic interior photo${n>1?', using the other attached images only as style references for light and finish':''}.
+${D}
+STRICT RULES: keep the exact equirectangular projection and curved distortion of image 1, keep every wall, door, window, furniture piece and object at exactly the same pixel position and size, do not straighten lines, do not change the camera, do not add or remove furniture, keep the left edge and right edge continuous so they join seamlessly, output must be a full 360 panorama band, not a normal photo. No text, no watermark.`})}
+ else if(S.mode==='goc'){
+  for(let i=1;i<=n;i++)out.push({t:`CAM ${i}/${n}`,p:`Create ONE photorealistic interior photograph from image A (camera ${i} of a ${n}-camera set; all ${n} images must look like the same room photographed in the same session).
+ROLES: A = master (camera, geometry, object count and every material). B = same view with edge lines, only to read geometry, draw no lines. C = labelled material board M1…Mn, the binding material specification.
+CAMERA AND GEOMETRY LOCK: ${LOCK_GEO}
+${D}
+If unsure about a surface, copy its colour and pattern from A exactly instead of improving it.
+OUTPUT: one image, same aspect ratio as A. No text, no labels, no watermark.`})}
+ else{
+  for(let i=1;i<=n;i++)out.push({t:`CAM ${i}/${n} theo ảnh 360`,p:`Image R is an approved 360-degree photorealistic render of this ${S.room} (equirectangular). Image A is SketchUp camera ${i} of ${n} of the SAME room.
+Render image A as a photorealistic photo that looks like a normal-lens view taken inside R: copy from R exactly the materials, colours, wood grain, fabrics, wall finish, light direction, light colour, exposure and outside view. Do not copy R's distortion or framing.
+CAMERA AND GEOMETRY LOCK (from A): ${LOCK_GEO}
+${D}
+If R and A disagree about which object is where, follow A. If they disagree about a material, follow R.
+OUTPUT: one image, same aspect ratio as A. No text, no watermark.`})}
+ return out}
+function steps(){const m=S.model==='nb3'?'Nano Banana 3 (ảnh chốt, 20 ảnh/ngày)':'Nano Banana 2.1 (thử nhanh, 400 ảnh/ngày)';const n=+S.nCam||1;
+ const a={dai360:['Tỷ lệ 21:9.','Gắn ảnh 1 = dải 21:9 của phòng (…_flow21x9.jpg), rồi ảnh mẫu (nếu có).','Tải bản 2K → chạy python -I flow360.py ghep <pano_vray> <flow_2k.png> <ra.png> → kiem.'],
+  goc:['Tỷ lệ giống ảnh A (16:9 hoặc 3:2).','Mỗi góc: gắn A → B → C đúng thứ tự (chụp màn hình trước mỗi lần chọn asset).',`Gửi lần lượt ${n} lệnh CAM 1…${n}, giữ nguyên khối DNA, không sửa giữa chừng.`],
+  dongbo:['Tỷ lệ giống ảnh A.','Mỗi góc: gắn R (ảnh 360 đã duyệt) → A của góc đó.',`Gửi ${n} lệnh liên tiếp; nếu một góc trôi vật liệu thì dùng "Chỉnh sửa" + prompt sửa theo mã M.`]}[S.mode];
+ return [`Chọn model: ${m}. Để x${S.nOut}; khi còn thử thì x1 cho đỡ hạn mức.`,...a,'Ngôi sao watermark ở góc dưới phải: ảnh 360 xoá bằng flow360.py; ảnh thường cắt hoặc để nguyên tuỳ mục đích.','Không bấm "Nâng cấp". Hết hạn mức thì chờ 24 giờ.']}
+function render(){const P=prompts();
+ $('dnaVi').innerHTML=`<b>${$('phongcach').selectedOptions[0].text}</b> • ${$('room').selectedOptions[0].text} • ${$('style').selectedOptions[0].text}<br>`+
+  `${$('light').selectedOptions[0].text} • ${sun().vi}<br>Đèn: ${LIGHTS.filter(l=>(S.L[l.k]||{}).on).map(l=>l.vi+' '+S.L[l.k].K+'K').join(', ')||'tắt hết'}<br>`+
+  `Vật liệu khoá: ${S.mats.filter(m=>m[0]||m[1]).length} mã • Cảnh ngoài: ${$('bg').selectedOptions[0].text}`;
+ $('steps').innerHTML=steps().map(s=>`<li>${s}</li>`).join('');
+ const w=$('prompts');w.innerHTML='<h2>Prompt <span class="tag">dán nguyên văn vào Flow, một đoạn liền</span></h2>';
+ P.forEach((x,i)=>{const h=document.createElement('h3');h.innerHTML=`${x.t} <span class="tag">${x.p.length} ký tự</span><button class="btn">Sao chép</button>`;
+  const pre=document.createElement('pre');pre.textContent=x.p;
+  h.querySelector('button').onclick=async()=>{try{await navigator.clipboard.writeText(x.p.replace(/\n+/g,' '));toast('Đã sao chép '+x.t+' (đã gộp thành một dòng)')}catch(e){toast('Không sao chép được, hãy bôi đen để chép')}};
+  w.append(h,pre)});
+ if(P.length>1){const b=document.createElement('button');b.className='btn';b.textContent='Sao chép tất cả (mỗi góc một dòng)';
+  b.onclick=async()=>{try{await navigator.clipboard.writeText(P.map(x=>x.p.replace(/\n+/g,' ')).join('\n\n'));toast('Đã sao chép '+P.length+' prompt')}catch(e){}};w.append(b)}}
+$('bDNA').onclick=()=>{render();if(innerWidth<900)$('dnaVi').scrollIntoView({behavior:'smooth'})};
+function toast(s){const t=$('toast');t.textContent=s;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',2400)}
+try{S=JSON.parse(localStorage.getItem('flowDNA'))}catch(e){}
+S=Object.assign(def(),S||{});toForm();render();
+window.QTC_DNA={get S(){return S},prompts,dnaEn};
+</script>
+</body>
+</html>

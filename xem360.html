@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>QTC LAND VR720</title>
+<style>
+:root{--bg:#0b1a24;--glass:rgba(10,28,38,.72);--line:rgba(255,255,255,.14);--ink:#f2f7f8;--mute:#a9c3cb;--acc:#5fd4bf;--acc2:#e9b75c}
+:root[data-theme="light"]{--glass:rgba(250,252,252,.82);--line:rgba(0,0,0,.12);--ink:#10242e;--mute:#4b6670}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.35 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overflow:hidden;overscroll-behavior:none}
+#stage{position:fixed;inset:0;touch-action:none;cursor:grab}#stage.drag{cursor:grabbing}
+canvas{display:block;width:100%;height:100%}
+.glass{background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:12px}
+#top{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));display:flex;gap:8px;align-items:center;pointer-events:none}
+#brand{pointer-events:auto;padding:8px 12px;display:flex;flex-direction:column;min-width:0}
+#brand b{font-size:15px;letter-spacing:.06em}#brand b span{color:var(--acc)}
+#brand small{color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tools{margin-left:auto;display:flex;gap:6px;pointer-events:auto}
+.btn{appearance:none;border:1px solid var(--line);background:var(--glass);color:var(--ink);border-radius:10px;height:40px;min-width:40px;padding:0 10px;font:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.btn.on{color:var(--acc);border-color:var(--acc)}
+#rooms{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));display:flex;gap:6px;padding:6px;max-width:calc(100% - 24px);overflow-x:auto;scrollbar-width:none}
+#rooms::-webkit-scrollbar{display:none}
+.room{flex:0 0 auto;border:0;background:transparent;color:var(--ink);padding:5px;border-radius:9px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;font:12px "Segoe UI",system-ui,sans-serif}
+.room img{width:92px;height:46px;object-fit:cover;border-radius:6px;border:2px solid transparent;display:block}
+.room.cur img{border-color:var(--acc)}.room.cur{color:var(--acc)}
+#map{position:fixed;right:12px;bottom:calc(96px + env(safe-area-inset-bottom));width:210px;padding:8px;display:none}
+#map.show{display:block}#map svg{width:100%;height:auto;display:block}
+#map .t{font-size:12px;color:var(--mute);margin:0 2px 4px}
+.hs{position:fixed;left:0;top:0;transform:translate(-50%,-50%);pointer-events:auto;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;will-change:transform}
+.hs .ring{width:46px;height:46px;border-radius:50%;background:rgba(95,212,191,.25);border:2px solid #fff;box-shadow:0 2px 12px rgba(0,0,0,.45);display:grid;place-items:center;animation:pulse 2.2s infinite}
+.hs .ring svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.hs .lab{background:rgba(8,20,28,.78);color:#fff;padding:3px 8px;border-radius:6px;font-size:12px;white-space:nowrap}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(95,212,191,.55)}60%{box-shadow:0 0 0 12px rgba(95,212,191,0)}}
+#load{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:12px 18px;display:none}
+#load.show{display:block}
+#toast{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%);padding:9px 14px;display:none;max-width:calc(100% - 32px);text-align:center}
+#toast.show{display:block}
+#share{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:16px}
+#share.show{display:flex}
+#share .card{max-width:340px;width:100%;padding:16px;text-align:center}
+#share img{width:200px;height:200px;background:#fff;border-radius:8px;padding:8px;margin:8px auto;display:block}
+#share input{width:100%;padding:8px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);font:12px monospace}
+#drop{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:16px;background:var(--bg);z-index:5}
+#drop.show{display:flex}#drop.over .card{border-color:var(--acc);color:var(--acc)}
+#drop .card{max-width:460px;width:100%;padding:26px 20px;text-align:center;border:2px dashed var(--line);border-radius:16px}
+#drop .card b{font-size:17px;display:block;margin-bottom:6px}#drop .card p{color:var(--mute);margin:6px 0 14px}
+#mode{position:fixed;left:12px;bottom:calc(96px + env(safe-area-inset-bottom));font-size:11px;color:var(--mute);padding:3px 8px}
+.hide-ui #top,.hide-ui #rooms,.hide-ui #map,.hide-ui #mode{opacity:0;pointer-events:none}
+@media (max-width:560px){.room img{width:72px;height:36px}#map{width:150px}#brand small{max-width:44vw}.btn .tx{display:none}}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="gl"></canvas></div>
+<div id="hsLayer"></div>
+<div id="top">
+  <div id="brand" class="glass"><b>QTC <span>LAND</span> • VR720</b><small id="title">Đang tải…</small></div>
+  <div id="tools">
+    <button class="btn" id="bVar" title="Đổi phương án" hidden><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg><span class="tx" id="varName"></span></button>
+    <button class="btn" id="bMap" title="Mặt bằng"><svg viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg></button>
+    <button class="btn" id="bRot" title="Tự xoay"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></button>
+    <button class="btn" id="bGyro" title="Xoay theo điện thoại" hidden><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></button>
+    <label class="btn" id="bOpen" title="Mở ảnh 360 khác" hidden><svg viewBox="0 0 24 24"><path d="M4 20h16M12 4v12M7 9l5-5 5 5"/></svg><input type="file" id="fPick2" accept="image/*" hidden></label>
+    <button class="btn" id="bShare" title="Chia sẻ"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg></button>
+    <button class="btn" id="bFull" title="Toàn màn hình"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  </div>
+</div>
+<div id="map" class="glass"><div class="t">Mặt bằng • chạm để chuyển phòng</div><svg id="mapSvg"></svg></div>
+<nav id="rooms" class="glass"></nav>
+<div id="mode" class="glass"></div>
+<div id="drop"><div class="card glass"><b>Xem nhanh ảnh 360°</b><p>Kéo thả ảnh panorama 2:1 (JPG/PNG, từ V-Ray, plugin LeoTsan hoặc Flow) vào đây, hoặc bấm chọn ảnh. Ảnh chỉ mở trên máy này, không tải lên đâu cả.</p><label class="btn" style="display:inline-flex">Chọn ảnh 360<input type="file" id="fPick" accept="image/*" hidden></label></div></div>
+<div id="load" class="glass">Đang tải ảnh 360°…</div>
+<div id="toast" class="glass"></div>
+<div id="share"><div class="card glass"><b>Chia sẻ tour</b><img id="qr" alt="Mã QR"><input id="link" readonly><div style="display:flex;gap:8px;justify-content:center;margin-top:10px"><button class="btn" id="bCopy">Sao chép link</button><button class="btn" id="bClose">Đóng</button></div></div></div>
+<script src="tour.js"></script>
+<script>
+(()=>{
+"use strict";
+/* ---------- Chế độ xem 1 ảnh (xem360.html, ?anh=đường_dẫn&ten=Tên): như trang xem panorama, kèm link gửi khách ---------- */
+const QS=new URLSearchParams(location.search),SINGLE=/xem360\.html$/i.test(location.pathname)||QS.has('anh')||!window.QTC_TOUR;
+function oneTour(src,name){return {project:'Ảnh 360',single:true,share_url:QS.has('anh')?location.href.split('#')[0]:'',rooms:[{id:'A',name:name||'Ảnh 360',eye_mm:[0,0,1500],yaw_deg:0,links:[],variants:[{name:'Ảnh',preview:src,levels:[]}]}]}}
+const T=SINGLE?oneTour(QS.get('anh')||'',QS.get('ten')||(QS.get('anh')||'').split('/').pop().replace(/\.\w+$/,'').replace(/[_-]+/g,' ')):window.QTC_TOUR;
+const $=id=>document.getElementById(id), stage=$('stage');let cv=$('gl');
+const D2R=Math.PI/180;
+let vi=0;const V=r=>r.variants?r.variants[Math.min(vi,r.variants.length-1)]:r;
+let view={yaw:0,pitch:-5,fov:100}, room=null, rooms=T.rooms, autoRot=false, gyro=null, lastInput=performance.now(), need=true;
+/* ---------- Renderer: WebGL (GPU) hoặc Canvas 2D (CPU dự phòng) ---------- */
+const VS=`attribute vec2 p;varying vec2 v;void main(){v=p;gl_Position=vec4(p,0.,1.);}`;
+const FS=`precision highp float;varying vec2 v;uniform sampler2D tex;uniform mat3 R;uniform vec2 k;
+const float PI=3.14159265359;
+void main(){vec3 d=normalize(R*vec3(v.x*k.x,v.y*k.y,1.));
+ float lon=atan(d.x,d.z),lat=asin(clamp(d.y,-1.,1.));
+ vec2 uv=vec2(lon/(2.*PI)+.5,.5-lat/PI);
+ gl_FragColor=texture2D(tex,uv);}`;
+let gl=null,prog,uR,uK,tex=null,maxTex=4096,cpu=null;
+let lastImg=null;
+function toCPU(msg){ // thay canvas mới (canvas đã có WebGL thì không lấy được 2D)
+  const n=document.createElement('canvas');n.id='gl';cv.replaceWith(n);cv=n;gl=null;tex=null;cpu=cv.getContext('2d');
+  $('mode').textContent=msg;if(typeof resize==='function')resize();if(lastImg)setImage(lastImg);need=true}
+function initGL(){
+  if(/[?&]cpu=1/.test(location.search)){toCPU('Chế độ CPU dự phòng');return}
+  try{gl=cv.getContext('webgl',{antialias:false,alpha:false,preserveDrawingBuffer:false})||cv.getContext('experimental-webgl')}catch(e){gl=null}
+  if(!gl){toCPU('Máy không có WebGL • chế độ CPU');return}
+  try{
+  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);return o};
+  prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);gl.useProgram(prog);
+  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+  const a=gl.getAttribLocation(prog,'p');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
+  uR=gl.getUniformLocation(prog,'R');uK=gl.getUniformLocation(prog,'k');
+  maxTex=gl.getParameter(gl.MAX_TEXTURE_SIZE);
+  }catch(e){toCPU('GPU lỗi shader • chế độ CPU');return}
+  cv.addEventListener('webglcontextlost',e=>{e.preventDefault();toCPU('Mất GPU, chuyển CPU')});
+  $('mode').textContent='GPU WebGL • tối đa '+maxTex+' px';
+}
+let cpuSrc=null; // {w,h,data}
+function fit(img){ // ảnh lớn hơn giới hạn GPU (vd 10K trên điện thoại 4096) -> thu nhỏ bằng canvas
+  const w=img.naturalWidth||img.width,lim=Math.min(maxTex,matchMedia('(pointer:coarse)').matches?4096:8192);if(w<=lim)return img;
+  const c=document.createElement('canvas');c.width=lim;c.height=lim/2;c.getContext('2d').drawImage(img,0,0,lim,lim/2);return c}
+function setImage(img){
+  lastImg=img;
+  if(gl){img=fit(img);
+    if(!tex){tex=gl.createTexture()}
+    gl.bindTexture(gl.TEXTURE_2D,tex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  }else{
+    const w=Math.min(img.naturalWidth,2048),h=w/2,c=document.createElement('canvas');c.width=w;c.height=h;
+    const x=c.getContext('2d');x.drawImage(img,0,0,w,h);cpuSrc={w,h,data:x.getImageData(0,0,w,h).data};
+  }
+  need=true;
+}
+function rot(){ // ma trận quay camera: yaw quanh trục đứng, pitch quanh trục ngang
+  const cy=Math.cos(view.yaw*D2R),sy=Math.sin(view.yaw*D2R),cp=Math.cos(view.pitch*D2R),sp=Math.sin(view.pitch*D2R);
+  // cột: phải, lên, trước (hệ: x phải, y lên, z trước; lon=atan(x,z))
+  return [cy,0,-sy, -sy*sp,cp,-cy*sp, sy*cp,sp,cy*cp];
+}
+function resize(){const dpr=Math.min(window.devicePixelRatio||1,gl?2:1),w=innerWidth,h=innerHeight;
+  const s=gl?dpr:Math.min(1,520/w);cv.width=Math.round(w*s);cv.height=Math.round(h*s);need=true}
+function kxy(){const t=Math.tan(view.fov*D2R/2),a=cv.width/cv.height;return a>=1?[t,t/a]:[t*a,t]} // fov theo cạnh dài
+function draw(){
+  const R=rot(),[kx,ky]=kxy();
+  if(gl&&tex){gl.viewport(0,0,cv.width,cv.height);gl.uniformMatrix3fv(uR,false,R);gl.uniform2f(uK,kx,ky);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
+  else if(cpu&&cpuSrc){
+    const W=cv.width,H=cv.height,im=cpu.createImageData(W,H),o=im.data,s=cpuSrc,sw=s.w,sh=s.h,sd=s.data;
+    for(let j=0;j<H;j++){const vy=(1-2*(j+.5)/H)*ky;
+      for(let i=0;i<W;i++){const vx=(2*(i+.5)/W-1)*kx;
+        const x=R[0]*vx+R[3]*vy+R[6],y=R[1]*vx+R[4]*vy+R[7],z=R[2]*vx+R[5]*vy+R[8],l=Math.hypot(x,y,z);
+        const u=(Math.atan2(x,z)/(2*Math.PI)+.5)*sw,v=(.5-Math.asin(y/l)/Math.PI)*sh;
+        const p=((Math.min(sh-1,v|0)*sw)+(Math.min(sw-1,u|0)))*4,q=(j*W+i)*4;o[q]=sd[p];o[q+1]=sd[p+1];o[q+2]=sd[p+2];o[q+3]=255}}
+    cpu.putImageData(im,0,0);
+  }
+  placeHotspots(R,kx,ky);drawMapCone();
+}
+/* ---------- Hotspot: tự tính từ toạ độ camera thật (mm) ---------- */
+// Quy ước ảnh: giữa ảnh = hướng yaw_deg của phòng (độ, từ +Y quay sang +X của mô hình).
+function hsDir(from,to){
+  const dx=to.eye_mm[0]-from.eye_mm[0],dy=to.eye_mm[1]-from.eye_mm[1],dist=Math.hypot(dx,dy);
+  const bearing=Math.atan2(dx,dy)/D2R; // hướng thế giới
+  const lon=((bearing-from.yaw_deg+540)%360)-180; // so với giữa ảnh
+  const floorZ=from.floor_mm??0, h=Math.max(300,from.eye_mm[2]-floorZ);
+  const lat=-Math.min(32,Math.atan2(h,Math.max(1500,dist*0.9))/D2R); // điểm trên sàn gần cửa phòng kia, không quá thấp
+  return {lon,lat,dist};
+}
+const hsLayer=$('hsLayer');let hsEls=[];
+function buildHotspots(){
+  hsLayer.innerHTML='';hsEls=[];
+  const links=(room.links||rooms.filter(r=>r!==room).map(r=>r.id));
+  for(const id of links){const to=rooms.find(r=>r.id===id);if(!to)continue;
+    const d=room.hotspots&&room.hotspots[id]?room.hotspots[id]:hsDir(room,to);
+    const el=document.createElement('div');el.className='hs';
+    el.innerHTML='<div class="ring"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></div><div class="lab"></div>';
+    el.querySelector('.lab').textContent=to.name+(d.dist?` • ${(d.dist/1000).toFixed(1)} m`:'');
+    el.onclick=e=>{e.stopPropagation();go(to.id,true)};
+    hsLayer.appendChild(el);hsEls.push({el,d});}
+}
+function placeHotspots(R,kx,ky){
+  const W=innerWidth,H=innerHeight;
+  for(const h of hsEls){
+    const lo=h.d.lon*D2R,la=h.d.lat*D2R,w=[Math.cos(la)*Math.sin(lo),Math.sin(la),Math.cos(la)*Math.cos(lo)];
+    // chuyển về hệ camera: nhân R^T
+    const cx=R[0]*w[0]+R[1]*w[1]+R[2]*w[2],cy=R[3]*w[0]+R[4]*w[1]+R[5]*w[2],cz=R[6]*w[0]+R[7]*w[1]+R[8]*w[2];
+    if(cz<=0.05){h.el.style.display='none';continue}
+    const sx=(cx/cz/kx+1)/2*W,sy=(1-cy/cz/ky)/2*H;
+    if(sx<-60||sx>W+60||sy<-60||sy>H+60){h.el.style.display='none';continue}
+    h.el.style.display='';h.el.style.transform=`translate(${sx}px,${sy}px) translate(-50%,-50%)`;
+  }
+}
+/* ---------- Mặt bằng ---------- */
+const mapSvg=$('mapSvg');let mapB=null;
+function buildMap(){
+  const P=T.plan;let x0,x1,y0,y1;
+  if(P&&P.bounds_mm){[x0,y0,x1,y1]=P.bounds_mm}else{const xs=rooms.map(r=>r.eye_mm[0]),ys=rooms.map(r=>r.eye_mm[1]);x0=Math.min(...xs)-1500;x1=Math.max(...xs)+1500;y0=Math.min(...ys)-1500;y1=Math.max(...ys)+1500}
+  mapB={x0,x1,y0,y1};const W=x1-x0,H=y1-y0;mapSvg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  let s=P&&P.image?`<image href="${P.image}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none" opacity=".92"/>`:`<rect width="${W}" height="${H}" fill="rgba(255,255,255,.06)" rx="${W*.03}"/>`;
+  s+=`<path id="cone" fill="rgba(95,212,191,.35)" stroke="none"/>`;
+  for(const r of rooms){const [px,py]=mp(r.eye_mm);s+=`<g class="pt" data-id="${r.id}" style="cursor:pointer"><circle cx="${px}" cy="${py}" r="${W*.035}" fill="${'#e9b75c'}" stroke="#fff" stroke-width="${W*.008}"/></g>`}
+  mapSvg.innerHTML=s;mapSvg.querySelectorAll('.pt').forEach(g=>g.onclick=()=>go(g.dataset.id,true));
+}
+function mp(e){return [e[0]-mapB.x0, mapB.y1-e[1]]} // trục Y mô hình hướng lên trên mặt bằng
+function drawMapCone(){
+  if(!mapB||!room)return;const c=mapSvg.querySelector('#cone');if(!c)return;
+  const W=mapB.x1-mapB.x0,[px,py]=mp(room.eye_mm),r=W*.16,a=(room.yaw_deg+view.yaw)*D2R,h=view.fov/2*D2R;
+  const p=t=>[px+r*Math.sin(t),py-r*Math.cos(t)];const [ax,ay]=p(a-h),[bx,by]=p(a+h);
+  c.setAttribute('d',`M${px},${py}L${ax},${ay}A${r},${r} 0 0 1 ${bx},${by}Z`);
+  mapSvg.querySelectorAll('.pt circle').forEach(ci=>ci.setAttribute('fill',ci.parentNode.dataset.id===room.id?'#5fd4bf':'#e9b75c'));
+}
+/* ---------- Tải ảnh: xem trước nhỏ rồi ảnh nét; tải trước phòng kế ---------- */
+const cache=new Map();
+function load(src){if(cache.has(src))return cache.get(src);
+  const p=new Promise((ok,no)=>{const i=new Image();i.crossOrigin='anonymous';i.decoding='async';i.onload=()=>ok(i);i.onerror=()=>no(src);i.src=src});cache.set(src,p);return p}
+function pickFull(r){ // chọn độ phân giải theo GPU và mạng
+  const slow=navigator.connection&&(navigator.connection.saveData||/2g|3g/.test(navigator.connection.effectiveType||''));
+  const cap=matchMedia('(pointer:coarse)').matches?4096:maxTex;const list=(V(r).levels||[]).filter(l=>l.w<=(gl?Math.min(cap,maxTex):2048)&&(!slow||l.w<=2048)).sort((a,b)=>b.w-a.w);
+  return list.length?list[0].src:V(r).preview;
+}
+let token=0;
+async function go(id,fromLink,force,init){
+  const r=rooms.find(x=>x.id===id)||rooms[0];if(room===r&&!force)return;const my=++token;
+  $('load').classList.add('show');
+  let keepYaw=null;
+  if(fromLink&&room){ // giữ hướng nhìn thế giới khi bước sang phòng mới
+    keepYaw=((room.yaw_deg+view.yaw)-r.yaw_deg+540)%360-180;}
+  try{
+    const pre=await load(V(r).preview);if(my!==token)return;
+    if(!force){view.yaw=init?init[0]:keepYaw??(r.start_yaw||0);view.pitch=init?init[1]:(r.start_pitch??-5);if(init&&init[2])zoom(init[2])}room=r;setImage(pre);updVar();
+    $('title').textContent=(T.project||'')+' • '+r.name;buildHotspots();markRoom();
+    try{history.replaceState(null,'','#'+encodeURIComponent(r.id))}catch(e){}
+    $('load').classList.remove('show');
+    const full=pickFull(r);if(full!==V(r).preview){const im=await load(full);if(my===token)setImage(im)}
+    // tải trước các phòng nối tới
+    (r.links||rooms.map(x=>x.id)).forEach(n=>{const o=rooms.find(x=>x.id===n);if(o&&o!==r)load(V(o).preview)});
+  }catch(e){$('load').classList.remove('show');toast('Không tải được ảnh: '+e)}
+}
+function markRoom(){document.querySelectorAll('.room').forEach(b=>b.classList.toggle('cur',b.dataset.id===room.id))}
+function buildRooms(){const n=$('rooms');n.innerHTML='';
+  for(const r of rooms){const b=document.createElement('button');b.className='room';b.dataset.id=r.id;
+    b.innerHTML=`<img alt="" loading="lazy"><span></span>`;b.querySelector('img').src=r.thumb||V(r).preview;b.querySelector('span').textContent=r.name;
+    b.onclick=()=>go(r.id,false);n.appendChild(b)}}
+/* ---------- Điều khiển: kéo, pinch, cuộn, phím, con quay ---------- */
+const ptr=new Map();let last=null,pinch0=null,vel=[0,0];
+stage.addEventListener('pointerdown',e=>{stage.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);stage.classList.add('drag');last=[e.clientX,e.clientY];vel=[0,0];poke()});
+stage.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;ptr.set(e.pointerId,[e.clientX,e.clientY]);
+  if(ptr.size===2){const [a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch0){zoom(view.fov*pinch0/d)}pinch0=d;return}
+  const k=view.fov/innerHeight*(innerWidth>innerHeight?1:innerHeight/innerWidth)*1.0,dx=e.clientX-last[0],dy=e.clientY-last[1];
+  view.yaw-=dx*k;view.pitch=Math.max(-89,Math.min(89,view.pitch+dy*k));vel=[dx*k,dy*k];last=[e.clientX,e.clientY];need=true;poke()});
+const up=e=>{ptr.delete(e.pointerId);pinch0=null;if(!ptr.size)stage.classList.remove('drag')};
+stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
+stage.addEventListener('wheel',e=>{e.preventDefault();zoom(view.fov*Math.exp(e.deltaY*0.0012));poke()},{passive:false});
+stage.addEventListener('dblclick',()=>document.body.classList.toggle('hide-ui'));
+function zoom(f){view.fov=Math.max(30,Math.min(110,f));need=true}
+addEventListener('keydown',e=>{const s=4;if(e.key==='ArrowLeft')view.yaw-=s;else if(e.key==='ArrowRight')view.yaw+=s;else if(e.key==='ArrowUp')view.pitch=Math.min(89,view.pitch+s);else if(e.key==='ArrowDown')view.pitch=Math.max(-89,view.pitch-s);else if(e.key==='+'||e.key==='=')zoom(view.fov-5);else if(e.key==='-')zoom(view.fov+5);else return;need=true;poke()});
+function poke(){lastInput=performance.now()}
+$('bRot').onclick=()=>{autoRot=!autoRot;$('bRot').classList.toggle('on',autoRot)};
+$('bMap').onclick=()=>{$('map').classList.toggle('show');$('bMap').classList.toggle('on')};
+if(!SINGLE&&innerWidth>=760&&innerHeight>=520){$('map').classList.add('show');$('bMap').classList.add('on')} // màn rộng: hiện mặt bằng sẵn
+$('bFull').onclick=()=>{const d=document;if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d)}else{const el=d.documentElement;(el.requestFullscreen||el.webkitRequestFullscreen||(()=>toast('Trình duyệt không hỗ trợ toàn màn hình'))).call(el)}};
+if('DeviceOrientationEvent' in window&&matchMedia('(pointer:coarse)').matches){$('bGyro').hidden=false}
+$('bGyro').onclick=async()=>{
+  if(gyro){removeEventListener('deviceorientation',onOri);gyro=null;$('bGyro').classList.remove('on');return}
+  try{if(DeviceOrientationEvent.requestPermission){const p=await DeviceOrientationEvent.requestPermission();if(p!=='granted')throw 0}}catch(e){toast('Chưa được cấp quyền cảm biến');return}
+  gyro={a0:null,y0:view.yaw};addEventListener('deviceorientation',onOri);$('bGyro').classList.add('on')};
+function onOri(e){if(e.alpha==null)return;if(gyro.a0==null){gyro.a0=e.alpha;gyro.y0=view.yaw}
+  view.yaw=gyro.y0-(e.alpha-gyro.a0);view.pitch=Math.max(-89,Math.min(89,(e.beta||90)-90));need=true}
+function updVar(){const b=$('bVar');if(!room||!room.variants||room.variants.length<2){b.hidden=true;return}b.hidden=false;$('varName').textContent=V(room).name}
+$('bVar').onclick=()=>{vi=(vi+1)%Math.max(...rooms.map(r=>r.variants?r.variants.length:1));go(room.id,false,true);toast('Phương án: '+V(room).name)};
+/* ---------- Chia sẻ ---------- */
+function toast(s){const t=$('toast');t.textContent=s;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2600)}
+$('bShare').onclick=async()=>{if(T.local){toast('Ảnh đang mở từ máy nên chưa có link. Đăng bằng: python dang_anh_360.py <ảnh>');return}const url=(T.share_url||location.href.split('#')[0])+'#'+encodeURIComponent(room.id)+'@'+[view.yaw,view.pitch,view.fov].map(v=>(+v).toFixed(1)).join(','); // link mở đúng phòng + góc nhìn
+  if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({title:'QTC LAND VR720 • '+(T.project||''),url});return}catch(e){}}
+  $('link').value=url;$('qr').src=T.qr||'';$('qr').style.display=T.qr?'block':'none';$('share').classList.add('show')};
+$('bClose').onclick=()=>$('share').classList.remove('show');
+$('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('link').value);toast('Đã sao chép link')}catch(e){$('link').select();toast('Bấm giữ để sao chép')}};
+/* ---------- Vòng lặp ---------- */
+let t0=performance.now();
+function loop(t){const dt=Math.min(.05,(t-t0)/1000);t0=t;
+  if(!ptr.size&&(Math.abs(vel[0])>.01||Math.abs(vel[1])>.01)){view.yaw-=vel[0];view.pitch=Math.max(-89,Math.min(89,view.pitch+vel[1]));vel=[vel[0]*.9,vel[1]*.9];need=true}
+  if(autoRot&&!ptr.size&&t-lastInput>1500){view.yaw+=dt*6;need=true}
+  if(need){need=false;draw()}requestAnimationFrame(loop)}
+addEventListener('resize',resize);
+initGL();resize();
+if(SINGLE){$('bMap').hidden=true;$('rooms').style.display='none';$('bOpen').hidden=false;$('brand').querySelector('b').innerHTML='QTC <span>LAND</span> • Xem 360°'}
+function openFile(f){if(!f)return;if(!/^image\//.test(f.type)){toast('Chỉ nhận file ảnh');return}
+  const u=URL.createObjectURL(f),t=oneTour(u,f.name.replace(/\.\w+$/,''));t.local=true;rooms=t.rooms;Object.assign(T,t);room=null;cache.clear();
+  $('drop').classList.remove('show');load(u).then(im=>{const r=im.naturalWidth/im.naturalHeight;if(Math.abs(r-2)>.05)toast(`Ảnh tỉ lệ ${r.toFixed(2)}:1, không phải 2:1 — có thể bị méo`)});go('A',false,true,[0,-5])}
+$('fPick').onchange=e=>openFile(e.target.files[0]);$('fPick2').onchange=e=>openFile(e.target.files[0]);
+addEventListener('dragover',e=>{if(!SINGLE)return;e.preventDefault();$('drop').classList.add('show','over')});
+addEventListener('dragleave',e=>{if(e.relatedTarget==null)$('drop').classList.remove('over')});
+addEventListener('drop',e=>{if(!SINGLE)return;e.preventDefault();$('drop').classList.remove('over');openFile(e.dataTransfer.files[0])});
+if(SINGLE&&!QS.get('anh')){$('drop').classList.add('show');$('title').textContent='Chưa có ảnh';requestAnimationFrame(loop);window.QTC_VIEW=view;return}
+buildRooms();buildMap();
+const [h,hv]=decodeURIComponent(location.hash.slice(1)).split('@'),iv=hv&&hv.split(',').map(Number);
+go(rooms.some(r=>r.id===h)?h:(T.start||rooms[0].id),false,false,iv&&iv.length>=2&&iv.every(isFinite)?iv:null);
+requestAnimationFrame(loop);
+window.QTC_VIEW=view; // để kiểm thử
+})();
+</script>
+</body>
+</html>
