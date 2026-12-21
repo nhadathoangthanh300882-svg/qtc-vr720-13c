@@ -281,7 +281,7 @@ function loop(t){const dt=Math.min(.05,(t-t0)/1000);t0=t;
   if(need){need=false;draw()}requestAnimationFrame(loop)}
 addEventListener('resize',resize);
 initGL();resize();
-if(SINGLE){$('bMap').hidden=true;$('rooms').style.display='none';$('bOpen').hidden=false;$('brand').querySelector('b').innerHTML='QTC <span>LAND</span> • Xem 360°'}
+if(SINGLE){$('bMap').hidden=true;if(!window.QTC_TOUR)$('rooms').style.display='none';$('bOpen').hidden=false;$('brand').querySelector('b').innerHTML='QTC <span>LAND</span> • Xem 360°'}
 function openFile(f){if(!f)return;if(!/^image\//.test(f.type)){toast('Chỉ nhận file ảnh');return}
   const u=URL.createObjectURL(f),t=oneTour(u,f.name.replace(/\.\w+$/,''));t.local=true;rooms=t.rooms;Object.assign(T,t);room=null;cache.clear();
   $('drop').classList.remove('show');load(u).then(im=>{const r=im.naturalWidth/im.naturalHeight;if(Math.abs(r-2)>.05)toast(`Ảnh tỉ lệ ${r.toFixed(2)}:1, không phải 2:1 — có thể bị méo`)});go('A',false,true,[0,-5])}
@@ -291,6 +291,10 @@ addEventListener('dragleave',e=>{if(e.relatedTarget==null)$('drop').classList.re
 addEventListener('drop',e=>{if(!SINGLE)return;e.preventDefault();$('drop').classList.remove('over');openFile(e.dataTransfer.files[0])});
 if(SINGLE&&!QS.get('anh')){$('drop').classList.add('show');$('title').textContent='Chưa có ảnh';requestAnimationFrame(loop);window.QTC_VIEW=view;return}
 buildRooms();buildMap();
+if(SINGLE&&window.QTC_TOUR){const n=$('rooms');n.innerHTML='';const TR=window.QTC_TOUR.rooms||[]; // trang 1 anh: van cho chuyen sang cac phong cua tour
+  for(const r of TR){const b=document.createElement('button');b.className='room';b.title='Mở phòng này trong tour';
+   b.innerHTML=`<img alt="" loading="lazy"><span></span>`;b.querySelector('img').src=r.thumb||(r.variants&&r.variants[0]&&r.variants[0].preview)||'';b.querySelector('span').textContent=r.name;
+   b.onclick=()=>{location.href='index.html#'+encodeURIComponent(r.id)};n.appendChild(b)}}
 const [h,hv]=decodeURIComponent(location.hash.slice(1)).split('@'),iv=hv&&hv.split(',').map(Number);
 go(rooms.some(r=>r.id===h)?h:(T.start||rooms[0].id),false,false,iv&&iv.length>=2&&iv.every(isFinite)?iv:null);
 requestAnimationFrame(loop);
