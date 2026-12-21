@@ -73,10 +73,12 @@ const lb=document.getElementById('lb'),lt=document.getElementById('lt');
 // den am tran T06 (vi tri web x,y,z) va 4 den bep da doi so voi file SketchUp
 const DEN_T06=[[4.278,2.63,-6],[4.278,2.63,-8],[7.33,2.63,-6],[7.33,2.63,-8],[5.8,2.63,-5.442],[3.19,2.63,-2.55],[3.19,2.63,-3.5],[4.2,2.63,-2.55],[5.3,2.63,-2.55],[6.8,2.63,-3],[6.8,2.63,-4.3],[6.8,2.63,-0.9],[3.302,2.53,-5.826],[3.302,2.53,-9.063],[5,3.08,-9.45],[6.6,3.08,-9.45]];
 const DOI_DEN=[[3,-2.4,3.19,-2.55],[3,-3.5,3.19,-3.5],[4.2,-2.4,4.2,-2.55],[5.3,-2.4,5.3,-2.55]];
-async function getBin(url){const r=await fetch(url);const n=+r.headers.get('content-length')||0;
-  if(!r.body||!n){return await r.arrayBuffer();}
-  const rd=r.body.getReader();const buf=new Uint8Array(n);let got=0;
-  for(;;){const {done,value}=await rd.read();if(done)break;buf.set(value,got);got+=value.length;lb.style.width=(got/n*70)+'%';lt.textContent=(got/1e6).toFixed(1)+' / '+(n/1e6).toFixed(1)+' MB';}
+async function getBin(url){const r=await fetch(url);if(!r.ok)throw new Error('HTTP '+r.status+' '+url);
+  // GitHub Pages nen gzip: content-length la co da nen, nho hon du lieu that -> gom tung manh roi ghep, khong cap phat theo content-length
+  const n=+r.headers.get('content-length')||0;if(!r.body)return await r.arrayBuffer();
+  const rd=r.body.getReader();const parts=[];let got=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;const tong=Math.max(n,got,8.3e6);lb.style.width=Math.min(70,got/tong*70)+'%';lt.textContent=(got/1e6).toFixed(1)+' MB';}
+  const buf=new Uint8Array(got);let o=0;for(const p of parts){buf.set(p,o);o+=p.length;}
   return buf.buffer;}
 function loadImg(src){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src;});}
 
